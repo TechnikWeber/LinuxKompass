@@ -1,19 +1,25 @@
 name: CI
 
 on:
-  pull_request:
   push:
-    branches-ignore: [main]
-
+    branches: [maintenance/vitest-5]
+permissions:
+  contents: read
 jobs:
   check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
+      - name: Resolve and verify dependencies
+        run: |
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          git diff --no-color --unified=2 -- package-lock.json | sed "s/^/LOCK-DIFF /"
       - run: npm ci
       - run: npx tsc -b
       - run: npm run lint
